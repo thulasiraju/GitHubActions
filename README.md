@@ -18,3 +18,11 @@ Hands-on learning repo for the GitHub Actions (GH-200) certification.
 3. Optional local runs: `brew install act` then `act -l`.
 
 See [notes/exam-checklist.md](notes/exam-checklist.md) for progress tracking.
+
+## Running locally with act + Podman
+Docker isn't installed; act talks to the Podman machine. `.actrc` sets the runner image and disables socket mounting (Podman can't bind it). Use the wrapper:
+```
+podman machine start          # if not running
+./run-act.sh -l               # list jobs
+./run-act.sh workflow_dispatch -W .github/workflows/hello-world.yml
+```
