@@ -1,0 +1,19 @@
+name: Hello Composite
+description: Minimal composite action example
+inputs:
+  who:
+    description: Name to greet
+    required: true
+    default: world
+outputs:
+  greeting:
+    description: The greeting produced
+    value: ${{ steps.greet.outputs.greeting }}
+runs:
+  using: composite
+  steps:
+    - id: greet
+      shell: bash
+      run: |
+        echo "greeting=Hello, ${{ inputs.who }}" >> "$GITHUB_OUTPUT"
+        echo "Hello, ${{ inputs.who }}"

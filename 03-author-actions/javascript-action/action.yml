@@ -1,0 +1,9 @@
+name: JS Action
+description: Skeleton JavaScript action
+inputs:
+  who:
+    description: Name
+    default: world
+runs:
+  using: node20
+  main: index.js

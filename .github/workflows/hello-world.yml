@@ -1,0 +1,26 @@
+name: Hello World
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+    inputs:
+      name:
+        description: Who to greet
+        required: false
+        default: world
+
+permissions:
+  contents: read
+
+jobs:
+  greet:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Say hello
+        run: echo "Hello, ${{ inputs.name || 'world' }}! Ran on ${{ runner.os }}"
+      - name: Local composite action
+        uses: ./.github/actions/hello-composite
+        with:
+          who: GH-200

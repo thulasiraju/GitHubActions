@@ -1,0 +1,9 @@
+name: Docker Action
+description: Skeleton Docker container action
+inputs:
+  who:
+    default: world
+runs:
+  using: docker
+  image: Dockerfile
+  args: ["${{ inputs.who }}"]

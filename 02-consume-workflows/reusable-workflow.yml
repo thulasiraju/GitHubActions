@@ -1,0 +1,28 @@
+# Reusable workflow (workflow_call). Caller example in the comment at bottom.
+name: Reusable Build
+on:
+  workflow_call:
+    inputs:
+      environment:
+        type: string
+        required: true
+    secrets:
+      token:
+        required: false
+    outputs:
+      result:
+        value: ${{ jobs.build.outputs.result }}
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    outputs:
+      result: ${{ steps.r.outputs.result }}
+    steps:
+      - id: r
+        run: echo "result=built-for-${{ inputs.environment }}" >> "$GITHUB_OUTPUT"
+# Caller:
+#   jobs:
+#     call:
+#       uses: ./.github/workflows/reusable-workflow.yml
+#       with: { environment: staging }
+#       secrets: inherit
