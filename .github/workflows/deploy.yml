@@ -1,0 +1,67 @@
+# Reusable workflow: "deploys" one immutable image digest to one environment.
+# The deploy is simulated by running the image on the runner and smoke-testing it.
+name: Deploy (reusable)
+on:
+  workflow_call:
+    inputs:
+      environment:
+        description: Target GitHub Environment (dev, staging, prod)
+        required: true
+        type: string
+      image:
+        description: Image repository, e.g. ghcr.io/owner/app
+        required: true
+        type: string
+      digest:
+        description: Immutable image digest, e.g. sha256:...
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ${{ inputs.environment }}
+    # Never cancel an in-flight deploy; queue per environment instead.
+    concurrency:
+      group: deploy-${{ inputs.environment }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - name: Deploy ${{ inputs.environment }}
+        env:
+          # Inputs go through env vars, never interpolated into the script (script injection).
+          TARGET_ENV: ${{ inputs.environment }}
+          IMAGE: ${{ inputs.image }}
+          DIGEST: ${{ inputs.digest }}
+          REGISTRY_USER: ${{ github.actor }}
+          REGISTRY_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          echo "$REGISTRY_TOKEN" | docker login ghcr.io -u "$REGISTRY_USER" --password-stdin
+          docker run -d --name app -p 3000:3000 \
+            -e APP_ENV="$TARGET_ENV" -e APP_VERSION="$DIGEST" \
+            "$IMAGE@$DIGEST"
+          for i in $(seq 1 15); do
+            curl -fsS http://127.0.0.1:3000/healthz && break
+            sleep 1
+          done
+          curl -fsS http://127.0.0.1:3000/ | tee response.json
+          grep -q "\"environment\":\"$TARGET_ENV\"" response.json
+      - name: Summary
+        env:
+          TARGET_ENV: ${{ inputs.environment }}
+          IMAGE: ${{ inputs.image }}
+          DIGEST: ${{ inputs.digest }}
+        run: |
+          {
+            echo "### Deployed to \`$TARGET_ENV\`"
+            echo "- Image: \`$IMAGE\`"
+            echo "- Digest: \`$DIGEST\`"
+            echo "- Commit: \`${GITHUB_SHA}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
